@@ -15,7 +15,7 @@ A Django-based API application for managing users, teams, project boards, and ta
 - JSON file storage
 
 ## Project Structure
-
+```
 TeamProjectPlanner/
 ├── api/                 # Django API endpoints
 ├── config/              # Django configuration
@@ -30,7 +30,7 @@ TeamProjectPlanner/
 ├── manage.py
 ├── requirements.txt
 └── README.md
-
+```
 
 ## Setup and Execution
 
