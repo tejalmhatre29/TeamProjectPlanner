@@ -1,5 +1,9 @@
 # Team Project Planner
 
+## Final Submission
+Download the complete project ZIP:
+**TeamProjectPlanner.zip** (available in the repository's main page).
+
 ## Overview
 A Django-based API application for managing users, teams, project boards, and tasks. Uses JSON file-based storage for data persistence.
 
