@@ -1,4 +1,3 @@
-
 import json
 import uuid
 from datetime import datetime, timezone
@@ -80,13 +79,20 @@ class ProjectBoardImplementation(ProjectBoardBase):
         boards = FileStorage.load(self.BOARDS_FILE)
         teams = FileStorage.load(self.TEAMS_FILE)
 
-        # Check whether the team exists
         self._get_team(team_id, teams)
 
         # Board name must be unique within its team
         for board in boards:
             if board["team_id"] == team_id and board["name"] == name:
                 raise ValueError("Board name already exists for this team")
+
+        # Use supplied creation time or generate one
+        creation_time = data.get("creation_time")
+
+        if not isinstance(creation_time, str) or not creation_time.strip():
+            creation_time = datetime.now(timezone.utc).isoformat()
+        else:
+            creation_time = creation_time.strip()
 
         board_id = str(uuid.uuid4())
 
@@ -95,7 +101,7 @@ class ProjectBoardImplementation(ProjectBoardBase):
             "name": name,
             "description": description,
             "team_id": team_id,
-            "creation_time": datetime.now(timezone.utc).isoformat(),
+            "creation_time": creation_time,
             "status": "OPEN",
             "end_time": None
         }
@@ -115,22 +121,22 @@ class ProjectBoardImplementation(ProjectBoardBase):
         if not isinstance(board_id, str) or not board_id.strip():
             raise ValueError("Board ID is required")
 
+        board_id = board_id.strip()
+
         boards = FileStorage.load(self.BOARDS_FILE)
         tasks = FileStorage.load(self.TASKS_FILE)
 
         board = self._get_board(board_id, boards)
 
-        # Check whether the board is already closed
         if board["status"] == "CLOSED":
             raise ValueError("Board is already closed")
 
-        # Get all tasks belonging to this board
+        # All tasks must be COMPLETE before closing
         board_tasks = [
             task for task in tasks
             if task["board_id"] == board_id
         ]
 
-        # All tasks must be COMPLETE before closing
         if any(task["status"] != "COMPLETE" for task in board_tasks):
             raise ValueError("Cannot close board: All tasks must be COMPLETE")
 
@@ -139,8 +145,9 @@ class ProjectBoardImplementation(ProjectBoardBase):
 
         FileStorage.save(self.BOARDS_FILE, boards)
 
-        return json.dumps({"message": "Board closed successfully"})
-
+        return json.dumps({
+            "message": "Board closed successfully"
+        })
 
     # Add a task to a board
     def add_task(self, request: str) -> str:
@@ -164,9 +171,9 @@ class ProjectBoardImplementation(ProjectBoardBase):
         if not isinstance(user_id, str) or not user_id.strip():
             raise ValueError("User ID is required")
 
+        board_id = board_id.strip()
         title = title.strip()
         description = description.strip()
-        board_id = board_id.strip()
         user_id = user_id.strip()
 
         if len(title) > 64:
@@ -191,12 +198,15 @@ class ProjectBoardImplementation(ProjectBoardBase):
         if user_id not in team["users"]:
             raise ValueError("User is not a member of this team")
 
+        # Task title must be unique within its board
         for task in tasks:
             if task["board_id"] == board_id and task["title"] == title:
                 raise ValueError("Task title already exists for this board")
 
         if not isinstance(creation_time, str) or not creation_time.strip():
             creation_time = datetime.now(timezone.utc).isoformat()
+        else:
+            creation_time = creation_time.strip()
 
         task_id = str(uuid.uuid4())
 
@@ -211,10 +221,10 @@ class ProjectBoardImplementation(ProjectBoardBase):
         }
 
         tasks.append(task)
+
         FileStorage.save(self.TASKS_FILE, tasks)
 
         return json.dumps({"id": task_id})
-
 
     # Update task status
     def update_task_status(self, request: str):
@@ -226,12 +236,17 @@ class ProjectBoardImplementation(ProjectBoardBase):
         if not isinstance(task_id, str) or not task_id.strip():
             raise ValueError("Task ID is required")
 
-        if status not in ["OPEN", "IN_PROGRESS", "COMPLETE"]:
+        task_id = task_id.strip()
+
+        if not isinstance(status, str) or status not in [
+            "OPEN", "IN_PROGRESS", "COMPLETE"
+        ]:
             raise ValueError("Invalid task status")
 
         tasks = FileStorage.load(self.TASKS_FILE)
 
         task = None
+
         for item in tasks:
             if item["id"] == task_id:
                 task = item
@@ -250,8 +265,9 @@ class ProjectBoardImplementation(ProjectBoardBase):
 
         FileStorage.save(self.TASKS_FILE, tasks)
 
-        return json.dumps({"message": "Task status updated successfully"})
-
+        return json.dumps({
+            "message": "Task status updated successfully"
+        })
 
     # List all open boards for a team
     def list_boards(self, request: str) -> str:
@@ -261,6 +277,8 @@ class ProjectBoardImplementation(ProjectBoardBase):
 
         if not isinstance(team_id, str) or not team_id.strip():
             raise ValueError("Team ID is required")
+
+        team_id = team_id.strip()
 
         teams = FileStorage.load(self.TEAMS_FILE)
         boards = FileStorage.load(self.BOARDS_FILE)
@@ -279,7 +297,6 @@ class ProjectBoardImplementation(ProjectBoardBase):
 
         return json.dumps(result)
 
-
     # Export board to a text file
     def export_board(self, request: str) -> str:
         data = self._parse_request(request)
@@ -288,6 +305,8 @@ class ProjectBoardImplementation(ProjectBoardBase):
 
         if not isinstance(board_id, str) or not board_id.strip():
             raise ValueError("Board ID is required")
+
+        board_id = board_id.strip()
 
         boards = FileStorage.load(self.BOARDS_FILE)
         tasks = FileStorage.load(self.TASKS_FILE)
